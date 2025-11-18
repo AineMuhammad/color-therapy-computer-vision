@@ -4,7 +4,7 @@ Coloring Book Image Colorization using OpenCV Flood Fill
 This script allows users to color black-and-white coloring book images
 using region-based flood fill segmentation.
 
-Author: Ain e Muhammad
+Authors: Ain e Muhammad, Shreya Amagowni, Vaishnavi Bachhav, Leeshma Adari
 Date: November 2025
 """
 
