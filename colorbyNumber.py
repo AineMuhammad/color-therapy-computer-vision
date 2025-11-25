@@ -263,18 +263,27 @@ def open_coloring_canvas(image_path):
                     max_scroll = max(0, len(palette_order) - max_visible_swatches)
                     scroll_offset = min(max_scroll, scroll_offset + 2)
 
-    cv2.namedWindow("Color Magic - Let Your Creativity Flow!", cv2.WINDOW_NORMAL)
-    cv2.setMouseCallback("Color Magic - Let Your Creativity Flow!", mouse_callback)
+    WINDOW_NAME = "Color Magic - Let Your Creativity Flow!"
+    cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
+    cv2.setMouseCallback(WINDOW_NAME, mouse_callback)
     
     while True:
-        display_img = create_display_image()
-        cv2.imshow("Color Magic - Let Your Creativity Flow!", display_img)
-        key = cv2.waitKey(1) & 0xFF
-        if key == ord('q'):
+        if cv2.getWindowProperty(WINDOW_NAME, cv2.WND_PROP_VISIBLE) < 1:
             break
-    cv2.destroyAllWindows()
+
+        display_img = create_display_image()
+        cv2.imshow(WINDOW_NAME, display_img)
+        key = cv2.waitKey(1) & 0xFF
+
+        # Kept existing 'q' behavior, and added Esc as an extra close option
+        if key == ord('q') or key == 27:  # 27 = ESC
+            break
+
+    try:
+        cv2.destroyWindow(WINDOW_NAME)
+    except cv2.error:
+        # Window is already gone (user closed it), so just ignore the error
+        pass
 
 # Launch
 launch_landing_page()
-
-
