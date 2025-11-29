@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 import tkinter as tk
 from tkinter import ttk
+from tkinter import simpledialog
 from functools import partial
 import os
 
@@ -241,8 +242,17 @@ def open_coloring_canvas(image_path):
                         elif name == "Eraser":
                             current_color = (255, 255, 255)
                         elif name == "Save":
-                            cv2.imwrite("colored_image.png", img)
-                            print("✓ Saved as colored_image.png")
+                            # Prompts user for file name
+                            root = tk.Tk()
+                            root.withdraw()  # Hide the main Tk window
+                            file_name = simpledialog.askstring("Save Image", "Enter file name (without extension):")
+                            root.destroy()
+                            if file_name:
+                                # Ensure .png extension
+                                if not file_name.lower().endswith(".png"):
+                                    file_name += ".png"
+                                cv2.imwrite(file_name, img)
+                                print(f"✓ Saved as {file_name}")
                         return
             else:
                 x_img = x - sidebar_width
