@@ -168,7 +168,9 @@ def preserve_outlines(colored_image, outline_mask, outline_source):
 
 # ----------------- Landing Page -----------------
 def get_drawings():
-    return [os.path.join(DRAWINGS_FOLDER,f) for f in os.listdir(DRAWINGS_FOLDER) if f.lower().endswith(('.png','.jpg','.jpeg'))]
+    drawings = [os.path.join(DRAWINGS_FOLDER,f) for f in os.listdir(DRAWINGS_FOLDER) if f.lower().endswith(('.png','.jpg','.jpeg'))]
+    drawings.sort()
+    return drawings
 
 def launch_landing_page():
     # Get screen info for responsive design
@@ -220,21 +222,21 @@ def launch_landing_page():
     tk.Label(info_frame, text="💡 Choose your favorite drawing below and bring it to life with colors!", 
              font=("Helvetica", info_font, "italic"), bg="#74b9ff", fg="white").pack(pady=info_padding)
     
-    # Responsive grid columns based on window width
-    if screen_info['width'] < 900:
-        grid_columns = 1
-    elif screen_info['width'] < 1400:
-        grid_columns = 2
-    else:
-        grid_columns = 3
-    
     # Responsive thumbnail size
     thumbnail_size = get_responsive_size(200, screen_info, min_size=150, max_size=280)
-    
+
     # Responsive spacing
     card_padding = get_responsive_size(25, screen_info, min_size=15, max_size=35)
     card_inner_padding = get_responsive_size(15, screen_info, min_size=10, max_size=20)
     canvas_padding = get_responsive_size(20, screen_info, min_size=10, max_size=30)
+
+
+    # Responsive grid columns based on window width
+    # Calculate how many columns fit dynamically
+    available_width = screen_info['width'] - 40  # leave small margin
+    grid_columns = max(1, available_width // (thumbnail_size + card_padding*2))
+    grid_columns = min(grid_columns, 6)  # optional maximum columns
+    
     
     # Responsive fonts
     card_name_font = get_responsive_font_size(12, screen_info)
