@@ -1,3 +1,24 @@
+"""
+Color Magic - Interactive Coloring Book Application
+=====================================================
+An enhanced coloring book application with improved flood fill algorithm
+and modern UI design.
+
+Features:
+- Advanced preprocessing for better region detection
+- Outline preservation to maintain crisp edges
+- Interactive color palette with 30+ colors
+- Undo/Redo functionality
+- Modern, responsive UI
+- Keyboard shortcuts for quick actions
+- Automatic timestamped saves
+
+Authors: Ain e Muhammad, Shreya Amagowni, Vaishnavi Bachhav, Leeshma Adari
+Date: November 2025
+
+Enhanced with preprocessing logic from color_fill.py for superior coloring results.
+"""
+
 import cv2
 import numpy as np
 import tkinter as tk
@@ -8,27 +29,76 @@ import os
 
 DRAWINGS_FOLDER = "./images"
 
+# ----------------- Image Preprocessing (from color_fill.py) -----------------
+def preprocess_image(image):
+    """
+    Preprocess the coloring book image to create clean outlines.
+    This helps prevent color bleeding between regions.
+    """
+    # Convert to grayscale
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    
+    # Apply thresholding to get binary black-and-white image
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    
+    # Invert so that lines are white and regions are black
+    binary_inv = cv2.bitwise_not(binary)
+    
+    # Perform morphological closing to close gaps in the lines
+    kernel = np.ones((3, 3), np.uint8)
+    closed = cv2.morphologyEx(binary_inv, cv2.MORPH_CLOSE, kernel, iterations=2)
+    
+    # Dilate the outlines slightly to strengthen boundaries
+    dilated = cv2.dilate(closed, kernel, iterations=1)
+    
+    # Invert back so regions are white and lines are black
+    final_binary = cv2.bitwise_not(dilated)
+    
+    # Create outline mask for preservation
+    outline_mask = final_binary.copy()
+    
+    return final_binary, outline_mask
+
+def preserve_outlines(colored_image, outline_mask):
+    """
+    Overlay the original black outlines on top of the colored image.
+    """
+    # Invert the outline mask so lines are white (255) and regions are black (0)
+    lines = cv2.bitwise_not(outline_mask)
+    
+    # Apply black color where the lines are
+    final_image = colored_image.copy()
+    final_image[lines == 255] = [0, 0, 0]  # Black outlines
+    
+    return final_image
+
 # ----------------- Landing Page -----------------
 def get_drawings():
     return [os.path.join(DRAWINGS_FOLDER,f) for f in os.listdir(DRAWINGS_FOLDER) if f.lower().endswith(('.png','.jpg','.jpeg'))]
 
 def launch_landing_page():
     root = tk.Tk()
-    root.title("🎨 Color Magic")
-    root.geometry("1100x750")
+    root.title("Color Magic - Interactive Coloring Book")
+    root.geometry("1200x800")
     root.configure(bg="#f8f9fa")
     
-    # Header with gradient effect simulation
-    header_frame = tk.Frame(root, bg="#6c5ce7", height=100)
+    # Header with modern gradient effect
+    header_frame = tk.Frame(root, bg="#6c5ce7", height=120)
     header_frame.pack(fill=tk.X)
     header_frame.pack_propagate(False)
     
     tk.Label(header_frame, text="🎨 Color Magic", 
-             font=("Helvetica", 32, "bold"), bg="#6c5ce7", fg="white").pack(pady=25)
+             font=("Helvetica", 36, "bold"), bg="#6c5ce7", fg="white").pack(pady=20)
+    tk.Label(header_frame, text="Interactive Coloring Book Application", 
+             font=("Helvetica", 12), bg="#6c5ce7", fg="#dfe6e9").pack()
     
-    # Subtitle
-    tk.Label(root, text="Choose your favorite drawing and bring it to life!", 
-             font=("Helvetica", 14), bg="#f8f9fa", fg="#636e72").pack(pady=15)
+    # Info banner with instructions
+    info_frame = tk.Frame(root, bg="#74b9ff", height=60)
+    info_frame.pack(fill=tk.X)
+    info_frame.pack_propagate(False)
+    
+    tk.Label(info_frame, text="💡 Choose your favorite drawing below and bring it to life with colors!", 
+             font=("Helvetica", 13, "italic"), bg="#74b9ff", fg="white").pack(pady=18)
     
     # Scrollable frame for drawings
     canvas = tk.Canvas(root, bg="#f8f9fa", highlightthickness=0)
@@ -44,29 +114,60 @@ def launch_landing_page():
     canvas.configure(yscrollcommand=scrollbar.set)
     
     drawings = get_drawings()
+    if not drawings:
+        # No drawings found message
+        tk.Label(scrollable_frame, 
+                text="No drawings found in the images folder.\nPlease add some images to get started!",
+                font=("Helvetica", 14), bg="#f8f9fa", fg="#636e72", justify=tk.CENTER).pack(pady=100)
+    
     for i, img_path in enumerate(drawings):
-        # Create card frame for each drawing
-        card = tk.Frame(scrollable_frame, bg="white", relief=tk.RAISED, bd=0, 
-                       highlightbackground="#dfe6e9", highlightthickness=2)
-        card.grid(row=i//4, column=i%4, padx=20, pady=20)
+        # Create modern card frame for each drawing
+        card_container = tk.Frame(scrollable_frame, bg="#f8f9fa")
+        card_container.grid(row=i//3, column=i%3, padx=25, pady=25)
+        
+        card = tk.Frame(card_container, bg="white", relief=tk.FLAT, bd=0, 
+                       highlightbackground="#b2bec3", highlightthickness=1)
+        card.pack(padx=5, pady=5)
+        
+        # Add hover effect simulation with a shadow frame
+        shadow = tk.Frame(card_container, bg="#dfe6e9")
+        shadow.place(x=8, y=8, relwidth=1, relheight=1)
+        card.lift()
         
         thumb = cv2.imread(img_path)
-        thumb = cv2.resize(thumb, (180, 180))
+        thumb = cv2.resize(thumb, (200, 200))
         thumb = cv2.cvtColor(thumb, cv2.COLOR_BGR2RGB)
         photo = tk.PhotoImage(master=root, data=cv2.imencode('.png', thumb)[1].tobytes())
         
+        # Image button with better styling
         btn = tk.Button(card, image=photo, command=partial(open_coloring_canvas, img_path),
-                       bd=0, bg="white", activebackground="#f0f0f0", cursor="hand2")
+                       bd=0, bg="white", activebackground="#e8f4f8", cursor="hand2",
+                       relief=tk.FLAT)
         btn.image = photo
-        btn.pack(padx=10, pady=10)
+        btn.pack(padx=15, pady=15)
         
-        # Drawing name
+        # Drawing name with better typography
         name = os.path.basename(img_path).split('.')[0].replace('_', ' ').title()
-        tk.Label(card, text=name, font=("Helvetica", 11, "bold"), 
-                bg="white", fg="#2d3436").pack(pady=(0, 10))
+        name_label = tk.Label(card, text=name, font=("Helvetica", 12, "bold"), 
+                             bg="white", fg="#2d3436")
+        name_label.pack(pady=(0, 5))
+        
+        # Add "Click to Color" hint
+        hint_label = tk.Label(card, text="Click to start coloring →", 
+                             font=("Helvetica", 9), bg="white", fg="#74b9ff")
+        hint_label.pack(pady=(0, 10))
     
-    canvas.pack(side="left", fill="both", expand=True, padx=20, pady=10)
-    scrollbar.pack(side="right", fill="y")
+    canvas.pack(side="left", fill="both", expand=True, padx=20, pady=(10, 0))
+    scrollbar.pack(side="right", fill="y", pady=(10, 0))
+    
+    # Footer with instructions
+    footer_frame = tk.Frame(root, bg="#2d3436", height=50)
+    footer_frame.pack(fill=tk.X, side="bottom")
+    footer_frame.pack_propagate(False)
+    
+    instructions = "💡 Tip: Click on any drawing to start coloring • Use scroll wheel in the app to access more colors"
+    tk.Label(footer_frame, text=instructions, 
+             font=("Helvetica", 10), bg="#2d3436", fg="white").pack(pady=15)
     
     root.mainloop()
 
@@ -74,8 +175,11 @@ def launch_landing_page():
 def open_coloring_canvas(image_path):
     img = cv2.imread(image_path)
     original = img.copy()
+    
+    # Preprocess the image for better coloring results
+    binary_image, outline_mask = preprocess_image(img)
 
-    # Enhanced color palette with better organization
+    # Enhanced color palette with better organization and categories
     PALETTE = {
         # Reds & Pinks
         "Hot Pink": (180, 105, 255), "Pink": (203, 192, 255), "Rose": (180, 180, 255), 
@@ -107,6 +211,7 @@ def open_coloring_canvas(image_path):
     SWATCH_SIZE = 45
     SWATCH_MARGIN = 12
     sidebar_width = SWATCH_SIZE * 2 + SWATCH_MARGIN * 3
+    HEADER_HEIGHT = 80  # Height for current color indicator
     
     # Calculate required button area
     BUTTON_HEIGHT = 55
@@ -139,16 +244,37 @@ def open_coloring_canvas(image_path):
     scroll_offset = 0
     history = [original.copy()]
 
-    # Display with modern styling
+    # Display with modern styling and enhanced UI
     def create_display_image():
         nonlocal scroll_offset
         # Sidebar with gradient-like effect
-        sidebar = np.ones((sidebar_height, sidebar_width, 3), dtype=np.uint8) * 250
+        sidebar = np.ones((sidebar_height, sidebar_width, 3), dtype=np.uint8) * 245
         
         # Add subtle gradient
         for i in range(sidebar_height):
-            factor = 250 - int(i / sidebar_height * 10)
+            factor = 245 - int(i / sidebar_height * 15)
             sidebar[i, :] = [factor, factor, factor]
+        
+        # Add header section for current color indicator
+        cv2.rectangle(sidebar, (0, 0), (sidebar_width, HEADER_HEIGHT), (255, 255, 255), -1)
+        cv2.rectangle(sidebar, (0, 0), (sidebar_width, HEADER_HEIGHT), (180, 180, 180), 2)
+        
+        # Current color indicator
+        cv2.putText(sidebar, "Current Color:", (SWATCH_MARGIN, 25),
+                   cv2.FONT_HERSHEY_SIMPLEX, 0.5, (50, 50, 50), 1)
+        
+        # Large color preview circle
+        preview_center = (sidebar_width // 2, 55)
+        cv2.circle(sidebar, preview_center, 22, (200, 200, 200), -1)  # Shadow
+        cv2.circle(sidebar, (preview_center[0] - 2, preview_center[1] - 2), 22, current_color, -1)
+        cv2.circle(sidebar, (preview_center[0] - 2, preview_center[1] - 2), 22, (100, 100, 100), 2)
+        
+        # Color palette title
+        palette_start_y = HEADER_HEIGHT + 15
+        cv2.putText(sidebar, "Color Palette", (SWATCH_MARGIN, palette_start_y),
+                   cv2.FONT_HERSHEY_SIMPLEX, 0.55, (80, 80, 80), 2)
+        cv2.line(sidebar, (SWATCH_MARGIN, palette_start_y + 5), 
+                (sidebar_width - SWATCH_MARGIN, palette_start_y + 5), (200, 200, 200), 1)
         
         start_idx = scroll_offset
         end_idx = min(len(palette_order), scroll_offset + max_visible_swatches)
@@ -158,7 +284,7 @@ def open_coloring_canvas(image_path):
             col = i % 2  # Two columns
             row = i // 2
             cx = SWATCH_MARGIN + col * (SWATCH_SIZE + SWATCH_MARGIN) + SWATCH_SIZE // 2
-            cy = SWATCH_MARGIN * 2 + row * (SWATCH_SIZE + SWATCH_MARGIN) + SWATCH_SIZE // 2
+            cy = palette_start_y + 25 + row * (SWATCH_SIZE + SWATCH_MARGIN) + SWATCH_SIZE // 2
             color = PALETTE[key]
             
             # Shadow effect
@@ -168,17 +294,25 @@ def open_coloring_canvas(image_path):
             # Border
             cv2.circle(sidebar, (cx, cy), SWATCH_SIZE // 2, (150, 150, 150), 2)
             
-            # Selected indicator
+            # Selected indicator with animated ring effect
             if PALETTE[key] == current_color:
                 cv2.circle(sidebar, (cx, cy), SWATCH_SIZE // 2 + 5, (108, 92, 231), 4)
+                cv2.circle(sidebar, (cx, cy), SWATCH_SIZE // 2 + 8, (108, 92, 231), 1)
 
-        # Draw buttons with modern style
+        # Draw buttons with modern style and icons
         button_y_start = sidebar_height - button_area_height + BUTTON_MARGIN
         button_colors = {
-            "Eraser": (255, 255, 255),
+            "Eraser": (245, 245, 245),
             "Undo": (255, 190, 118),
             "Reset": (255, 118, 117),
             "Save": (85, 239, 196)
+        }
+        
+        button_icons = {
+            "Eraser": "⌫",
+            "Undo": "↶",
+            "Reset": "⟲",
+            "Save": "💾"
         }
         
         for i, name in enumerate(buttons):
@@ -187,25 +321,30 @@ def open_coloring_canvas(image_path):
             x1 = x0 + sidebar_width - SWATCH_MARGIN * 2
             y1 = y0 + BUTTON_HEIGHT
             
+            # Button shadow
+            cv2.rectangle(sidebar, (x0 + 3, y0 + 3), (x1 + 3, y1 + 3), (180, 180, 180), -1)
+            
             # Button background with color
             btn_color = button_colors.get(name, (220, 220, 220))
             cv2.rectangle(sidebar, (x0, y0), (x1, y1), btn_color, -1)
-            # Border
-            cv2.rectangle(sidebar, (x0, y0), (x1, y1), (100, 100, 100), 2)
+            # Border with darker color
+            border_color = (80, 80, 80) if name != "Save" else (40, 120, 80)
+            cv2.rectangle(sidebar, (x0, y0), (x1, y1), border_color, 2)
             # Rounded corners effect
             cv2.circle(sidebar, (x0 + 5, y0 + 5), 5, btn_color, -1)
             cv2.circle(sidebar, (x1 - 5, y0 + 5), 5, btn_color, -1)
             cv2.circle(sidebar, (x0 + 5, y1 - 5), 5, btn_color, -1)
             cv2.circle(sidebar, (x1 - 5, y1 - 5), 5, btn_color, -1)
             
-            # Text
-            text_color = (50, 50, 50) if name != "Save" else (20, 20, 20)
-            cv2.putText(sidebar, name, (x0 + 15, y0 + BUTTON_HEIGHT // 2 + 8),
-                       cv2.FONT_HERSHEY_SIMPLEX, 0.65, text_color, 2)
+            # Text with better positioning
+            text_color = (50, 50, 50) if name != "Save" else (20, 80, 50)
+            text = f"{button_icons.get(name, '')} {name}"
+            cv2.putText(sidebar, text, (x0 + 12, y0 + BUTTON_HEIGHT // 2 + 7),
+                       cv2.FONT_HERSHEY_SIMPLEX, 0.6, text_color, 2)
 
         return np.hstack((sidebar, img))
 
-    # Mouse callback
+    # Mouse callback with improved flood fill
     def mouse_callback(event, x, y, flags, param):
         nonlocal current_color, scroll_offset, img, history
         
@@ -214,12 +353,14 @@ def open_coloring_canvas(image_path):
                 start_idx = scroll_offset
                 end_idx = min(len(palette_order), scroll_offset + max_visible_swatches)
                 
-                # Swatches (two columns)
+                palette_start_y = HEADER_HEIGHT + 15
+                
+                # Swatches (two columns) - updated y calculation
                 for i, key in enumerate(palette_order[start_idx:end_idx]):
                     col = i % 2
                     row = i // 2
                     cx = SWATCH_MARGIN + col * (SWATCH_SIZE + SWATCH_MARGIN) + SWATCH_SIZE // 2
-                    cy = SWATCH_MARGIN * 2 + row * (SWATCH_SIZE + SWATCH_MARGIN) + SWATCH_SIZE // 2
+                    cy = palette_start_y + 25 + row * (SWATCH_SIZE + SWATCH_MARGIN) + SWATCH_SIZE // 2
                     if (x - cx) ** 2 + (y - cy) ** 2 <= (SWATCH_SIZE // 2) ** 2:
                         current_color = PALETTE[key]
                         return
@@ -242,6 +383,7 @@ def open_coloring_canvas(image_path):
                         elif name == "Eraser":
                             current_color = (255, 255, 255)
                         elif name == "Save":
+
                             # Prompts user for file name
                             root = tk.Tk()
                             root.withdraw()  # Hide the main Tk window
@@ -251,18 +393,43 @@ def open_coloring_canvas(image_path):
                                 # Ensure .png extension
                                 if not file_name.lower().endswith(".png"):
                                     file_name += ".png"
-                                cv2.imwrite(file_name, img)
-                                print(f"✓ Saved as {file_name}")
+                                filename = file_name
+                            else:
+                            # Use timestamp if no filename entered
+                            # Save with timestamp to avoid overwriting
+                                from datetime import datetime
+                                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                                filename = f"colored_image_{timestamp}.png"
+                                
+                            cv2.imwrite(filename, img)
+                            print(f"✓ Saved as {filename}")
+
                         return
             else:
                 x_img = x - sidebar_width
                 h, w = img.shape[:2]
                 if 0 <= x_img < w and 0 <= y < h:
+                    # Check if clicking on a valid region (not on black lines)
+                    h_bin, w_bin = binary_image.shape[:2]
+                    if y < h_bin and x_img < w_bin:
+                        pixel_value = binary_image[y, x_img] if len(binary_image.shape) == 2 else binary_image[y, x_img, 0]
+                        if pixel_value < 50:  # Clicking on a black line
+                            print("⚠ Clicked on outline. Please click inside a region.")
+                            return
+                    
                     history.append(img.copy())
                     if len(history) > 20:  # Limit history
                         history.pop(0)
+                    
+                    # Enhanced flood fill with better tolerance
                     mask = np.zeros((h + 2, w + 2), np.uint8)
-                    cv2.floodFill(img, mask, (x_img, y), current_color, (5, 5, 5), (5, 5, 5))
+                    tolerance = 10  # Increased tolerance for better results
+                    cv2.floodFill(img, mask, (x_img, y), current_color, 
+                                 (tolerance, tolerance, tolerance), 
+                                 (tolerance, tolerance, tolerance))
+                    
+                    # Preserve outlines after coloring
+                    img[:] = preserve_outlines(img, outline_mask)
 
         # Scroll palette
         if event == cv2.EVENT_MOUSEWHEEL:
