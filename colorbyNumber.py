@@ -280,6 +280,9 @@ def launch_landing_page():
         card.lift()
         
         thumb = cv2.imread(img_path)
+        if thumb is None:
+            print(f"[Color Magic] Skipping '{img_path}' - unable to load image.")
+            continue
         thumb = cv2.resize(thumb, (thumbnail_size, thumbnail_size))
         thumb = cv2.cvtColor(thumb, cv2.COLOR_BGR2RGB)
         photo = tk.PhotoImage(master=root, data=cv2.imencode('.png', thumb)[1].tobytes())
