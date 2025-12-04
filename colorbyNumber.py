@@ -16,7 +16,6 @@ Features:
 Authors: Ain e Muhammad, Shreya Amagowni, Vaishnavi Bachhav, Leeshma Adari
 Date: November 2025
 
-Enhanced with preprocessing logic from color_fill.py for superior coloring results.
 """
 
 import cv2
